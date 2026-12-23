@@ -11,7 +11,7 @@
  * @property {Float32Array} values Four vec4s matching the WGSL Camera.
  * @property {Float32Array} forward View direction.
  */
-function createCamera(canvas, obstacles) {
+function createCamera(canvas, obstacles, bench) {
   const { sin, cos, abs, min, max } = Math;
   const startZ = park.z - 8;
   let flying = location.hash === "#fly",
@@ -107,9 +107,14 @@ function createCamera(canvas, obstacles) {
           distance = dt * (flying ? 16 : 4.8) * (sprint ? 2 : 1) / max(1, Math.hypot(along, right, up)),
           nextX = x + (along * sin(yaw) + right * cos(yaw)) * distance,
           nextZ = z + (along * cos(yaw) - right * sin(yaw)) * distance;
+        const walking = !bench && !flying;
+        const wasOutside = walking && Math.hypot(x - portal.x, z - portal.z) > portal.radius;
         if (canMoveTo(nextX, z)) x = nextX;
         if (canMoveTo(x, nextZ)) z = nextZ;
         y += up * distance;
+        if (wasOutside && Math.hypot(x - portal.x, z - portal.z) <= portal.radius) {
+          location.assign("https://blog.christofjans.com/forest/index.html");
+        }
       }
       const floor = elevation(x, z) + 1.68;
       y = flying ? max(floor, y) : floor;

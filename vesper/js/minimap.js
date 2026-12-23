@@ -2,6 +2,8 @@
 
 function createMinimap() {
   const streets = document.getElementById("streets");
+  const marker = document.getElementById("portal-marker");
+  const markerLimit = 90 - marker.r.baseVal.value - marker.getAttribute("stroke-width") / 2;
   const heading = document.getElementById("heading");
 
   // Trace the same curved centerlines as the streets drawn over the fill.
@@ -46,6 +48,9 @@ function createMinimap() {
       const outside = distance > 90 && park.outline.every(([a,b]) => (a-x)**2 + (b-z)**2 >= 90**2);
       home.setAttribute("visibility", outside ? "visible" : "hidden");
       if (outside) home.setAttribute("transform", "translate(" + 84*dx/distance + " " + 84*dy/distance + ")");
+      const px = portal.x - x, py = z - portal.z;
+      const scale = markerLimit / Math.max(markerLimit, Math.hypot(px, py));
+      marker.setAttribute("transform", "translate(" + px * scale + " " + py * scale + ")");
       lastX = x;
       lastZ = z;
     }

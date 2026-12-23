@@ -13,6 +13,7 @@ ForestWalk.materialIds = {
   WATER: 8,
   ROCK: 9,
   BLADE: 10,
+  STONE: 11,
 };
 ForestWalk.createMaterials = function (gpu, rng) {
   const { createTexture, queue } = gpu;

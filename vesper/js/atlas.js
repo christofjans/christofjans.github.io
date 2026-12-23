@@ -21,5 +21,6 @@ const Atlas = Object.freeze({
   POSTER: 2 * VARIANTS,
   STOREFRONT: 3 * VARIANTS,
   CAMPAIGN: 4 * VARIANTS,
+  FOREST: 4 * VARIANTS + posterCampaigns.length,
   POSTER_COUNT: VARIANTS + posterCampaigns.length,
 });

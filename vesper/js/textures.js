@@ -37,7 +37,7 @@ function createTextures(device, { rand }) {
   ];
   const mipLevels = 8;
   const atlas = device.createTexture({
-    size: [512, 512, Atlas.CAMPAIGN + posterCampaigns.length],
+    size: [512, 512, Atlas.FOREST + 1],
     format: "rgba8unorm",
     mipLevelCount: mipLevels,
     usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
@@ -71,5 +71,7 @@ function createTextures(device, { rand }) {
     drawCampaign(i);
     uploadLayer(Atlas.CAMPAIGN + i);
   });
+  drawForestScreen(tools);
+  uploadLayer(Atlas.FOREST);
   return atlas;
 }

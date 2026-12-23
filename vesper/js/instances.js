@@ -25,7 +25,8 @@ const Material = Object.freeze({
   BANNER: FIRST_TEXTURE + Atlas.BANNER,
   POSTER: FIRST_TEXTURE + Atlas.POSTER,
   STOREFRONT: FIRST_TEXTURE + Atlas.STOREFRONT,
-  HOLOGRAM: 100,
+  FOREST: FIRST_TEXTURE + Atlas.FOREST,
+  HOLOGRAM: FIRST_TEXTURE + Atlas.FOREST + 1,
 });
 
 // Each box instance is drawn as BOX_VERTICES vertices from INSTANCE_FLOATS

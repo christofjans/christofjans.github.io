@@ -28,6 +28,7 @@ ForestWalk.createRenderer = async function (
     meshBuffers,
     identityInstance,
     firstRockIndex,
+    portalIndexCount,
     rockIndexCount,
     updateInstances,
   } = vegetation;
@@ -218,6 +219,8 @@ ForestWalk.createRenderer = async function (
   function renderShadows(encoder) {
     const pass = encoder.beginRenderPass(shadowPass);
     drawTrees(pass, true);
+    pass.setVertexBuffer(1, identityInstance);
+    pass.drawIndexed(portalIndexCount, 1, firstRockIndex);
     pass.end();
   }
 

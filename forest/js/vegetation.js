@@ -2,7 +2,7 @@
 
 ForestWalk.createVegetation = function (gpu, terrain, rng) {
   const { createBuffer, uploadBuffer, queue } = gpu;
-  const { terrainHeight } = terrain;
+  const { terrainHeight, portal } = terrain;
   const { random, randomAngle } = rng;
   const { sin, cos, abs, hypot, sqrt } = Math;
 
@@ -226,16 +226,52 @@ ForestWalk.createVegetation = function (gpu, terrain, rng) {
           random() < 0.18 ||
           (z > 148 && z < 256 && abs(x - 3 * sin(0.1 * z)) < 1.6)
         )) {
-          trees.push(
-            x,
-            terrainHeight(x, z),
-            z,
-            random() < 0.14 ? 0.19 + 0.23 * random() : 0.72 + 0.63 * random(),
-          );
+          const scale = random() < 0.14 ? 0.19 + 0.23 * random() : 0.72 + 0.63 * random();
+          // Keep the seeded sequence and variant slots intact outside the clearing.
+          const cleared = hypot(x - portal.x, z - portal.z) < portal.clearing + 3;
+          trees.push(x, terrainHeight(x, z), z, cleared ? 0 : scale);
         }
       }
     }
   }
+  function buildPortal() {
+    // Join successive horizontal outlines, finishing with a fan to the cap center.
+    function stone(outline, levels, brightness, cx = portal.x, cz = portal.z) {
+      for (let band = 1; band < levels.length; band++) {
+        for (let i = 0; i < outline.length; i++) {
+          appendQuadIndices();
+          for (const [y, scale] of [levels[band - 1], levels[band]]) {
+            for (const j of [i, (i + 1) % outline.length]) {
+              const [x, z] = outline[j];
+              appendVertex(cx + x * scale, portal.y + y, cz + z * scale,
+                0, 0, ids.STONE, brightness, 0);
+            }
+          }
+        }
+      }
+    }
+    const circle = Array.from({ length: 80 }, (_, i) => {
+      const a = i * Math.PI / 40;
+      return [sin(a), cos(a)];
+    });
+    const r = portal.radius;
+    stone(circle, [[-.2, r], [.14, r], [.2, r - .06], [.2, 0]], 1.15);
+
+    // Offset by half a sector to leave an open approach from the lake.
+    for (let i = 0; i < 8; i++) {
+      const a = (i + .5) * Math.PI / 4;
+      const height = 3.2 + .45 * sin(i * 4);
+      const corners = [[-.46,-.4], [.42,-.4], [.6,-.22], [.6,.26],
+        [.42,.4], [-.4,.4], [-.6,.21], [-.6,-.29]];
+      const outline = corners.map(([x, z]) => [
+        x * cos(a) + z * sin(a), z * cos(a) - x * sin(a),
+      ]);
+      const distance = r + .78;
+      stone(outline, [[-.3, 1], [.25, 1], [height - .16, .87], [height, .68], [height, 0]], .95,
+        portal.x + distance * sin(a), portal.z + distance * cos(a));
+    }
+  }
+
   function buildShoreRocks() {
     for (let rock = 0; rock < 4700; rock++) {
       const angle = randomAngle();
@@ -275,6 +311,8 @@ ForestWalk.createVegetation = function (gpu, terrain, rng) {
   }
   placeTrees();
   const firstRockIndex = indices.length;
+  buildPortal();
+  const portalIndexCount = indices.length - firstRockIndex;
   buildShoreRocks();
   const vertexBuffer = uploadBuffer(new Float32Array(vertices));
   const indexBuffer = uploadBuffer(new Uint32Array(indices), GPUBufferUsage.INDEX);
@@ -301,6 +339,7 @@ ForestWalk.createVegetation = function (gpu, terrain, rng) {
         treeOffset < trees.length;
         treeOffset += variantCount * instanceFloats
       ) {
+        if (!trees[treeOffset + 3]) continue;
         const dx = trees[treeOffset] - cameraX;
         const dz = trees[treeOffset + 2] - cameraZ;
         const distanceSquared = dx * dx + dz * dz;
@@ -332,6 +371,7 @@ ForestWalk.createVegetation = function (gpu, terrain, rng) {
     meshBuffers,
     identityInstance,
     firstRockIndex,
+    portalIndexCount,
     rockIndexCount,
     updateInstances,
   };

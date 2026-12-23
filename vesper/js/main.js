@@ -28,7 +28,7 @@ async function start() {
   const audio = bench ? null : createAudio(city, trains);
   const benchmark = bench ? createBenchmark(gpu.device) : null;
   const renderer = await createRenderer(gpu, atlas, city, trains, aircraft, rain, benchmark);
-  const camera = createCamera(canvas, city.obstacles);
+  const camera = createCamera(canvas, city.obstacles, bench);
   const updateMap = createMinimap();
   const updateOverlay = bench ? null : createOverlay();
   const snapshot = bench ? null : createSnapshot(canvas);

@@ -77,3 +77,31 @@ function createSignPainters({ g, rand, label, ink, white }) {
 
   return { drawVerticalSign, drawBanner, drawStorefront };
 }
+
+// Portrait mask for the two faces of each portal screen.
+function drawForestScreen({ g, label, ink, white }) {
+  g.fillStyle = ink;
+  g.fillRect(0, 0, 512, 512);
+  g.fillStyle = white;
+  label("F O R E S T", 256, 71, 426, 48);
+  g.beginPath();
+  g.ellipse(256, 222, 162, 76, 0, 0, 2 * Math.PI);
+  g.fill();
+  for (const [x, top, tone] of [[65, 224, "#888"], [440, 188, "#888"], [148, 197, "#444"],
+    [338, 172, "#444"], [236, 130, ink], [42, 240, ink], [470, 258, ink]]) {
+    g.fillStyle = tone;
+    for (let i = 0; i < 5; i++) {
+      const y = top + i * 31, w = 48 + i * 18;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + w, y + 72);
+      g.lineTo(x - w, y + 72);
+      g.fill();
+    }
+  }
+  g.fillStyle = ink;
+  g.fillRect(0, 326, 512, 186);
+  g.fillStyle = white;
+  for (let i = 0; i < 3; i++) g.fillRect(188 - i * 36, 342 + i * 17, 136 + i * 72, 5);
+  label("ENTER", 256, 446, 280, 30);
+}

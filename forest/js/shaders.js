@@ -2,7 +2,7 @@
 
 ForestWalk.createShader = async function (
   { device, renderWidth, renderHeight },
-  { lakeHalfSize, gridCells },
+  { lakeHalfSize, gridCells, portal },
   grids,
   sampleCount,
 ) {
@@ -74,8 +74,10 @@ struct VertexOutput {
 `;
 
   const treeShader = `
+const portalCenter = vec2f(${portal.x}, ${portal.z});
+
 fn tree(v: vec3f, t: vec2f, b: vec3f, m: vec4f) -> VertexOutput {
-    let k = select(m.w * 37., 0., b.x == MAT_ROCK);
+    let k = select(m.w * 37., 0., b.x == MAT_ROCK || b.x == MAT_STONE);
     let rot = mat2x2f(cos(k), sin(k), -sin(k), cos(k));
     let x = rot * v.xz * m.w + m.xz;
     var p = vec3f(x.x, v.y * m.w + m.y, x.y);
@@ -97,7 +99,7 @@ fn tree(v: vec3f, t: vec2f, b: vec3f, m: vec4f) -> VertexOutput {
 }
 
 @fragment fn mask(o: VertexOutput) {
-    if (textureSample(materialMaps, materialSampler, o.uv, i32(o.info.x + .5)).a < .46) {
+    if (textureSample(materialMaps, materialSampler, o.uv, min(i32(o.info.x + .5), MAT_BARK)).a < .46 && o.info.x != MAT_STONE) {
         discard;
     }
 }
@@ -118,6 +120,10 @@ fn tree(v: vec3f, t: vec2f, b: vec3f, m: vec4f) -> VertexOutput {
 `;
 
   const groundCover = `
+fn vegetationCover(q: vec2f) -> f32 {
+    return smoothstep(${portal.clearing}., ${portal.clearing + 1.5}, distance(q, portalCenter));
+}
+
 @vertex fn blade(@builtin(vertex_index)i: u32, @builtin(instance_index)j: u32) -> VertexOutput {
     let far = j >= ${grids.nearGrass ** 2}u;
     let m = select(j, j - ${grids.nearGrass ** 2}u, far);
@@ -134,7 +140,7 @@ fn tree(v: vec3f, t: vec2f, b: vec3f, m: vec4f) -> VertexOutput {
     let dist = distance(camera.eye.xz, q);
     let turf = noise(q * .94);
     let shore = length(q) < 30.;
-    let scale = select(1., smoothstep(-.135, .27, y + .21 * (turf - .5)), shore);
+    let scale = vegetationCover(q) * select(1., smoothstep(-.135, .27, y + .21 * (turf - .5)), shore);
     let size = (.16 + .43 * turf) * (.52 + .65 * hash(id)) * scale * select(1. - smoothstep(15., 23., dist), smoothstep(11., 20., dist) * (1. - smoothstep(58., 90., dist)), far);
     let sway = .22 * sin(q.x * .89 + q.y * .62 + camera.eye.w * 1.86);
     let off = select(vec2f(t - .5, seed - .5) * select(-.042, .042, i == 1u) * select(1., 2.8, far), size * vec2f(sway + .54 * (seed - .5), .65 * (t - .5)), i == 2u);
@@ -160,7 +166,7 @@ fn tree(v: vec3f, t: vec2f, b: vec3f, m: vec4f) -> VertexOutput {
     let kind = select(select(f32(MAT_GRASS), f32(MAT_FERN), t > .93 && length(q) > 143.), select(f32(MAT_CLUSTER), f32(MAT_FLOWER), field + seed * .34 < .63), flower);
     let uv = vec2f(f32(i % 2u), f32(i / 2u));
     let s = 1. - uv.y;
-    let size = (.18 + lush * .25 + field * .23) * (.56 + seed * .83) * select(1., 1.55, kind > MAT_GRASS) * select(1., mix(.025, 1.05, smoothstep(.045, .46, y + .14 * (noise(q * 1.1) - .5))), length(q) < 30.);
+    let size = vegetationCover(q) * (.18 + lush * .25 + field * .23) * (.56 + seed * .83) * select(1., 1.55, kind > MAT_GRASS) * select(1., mix(.025, 1.05, smoothstep(.045, .46, y + .14 * (noise(q * 1.1) - .5))), length(q) < 30.);
     let fade = select(smoothstep(14., 27., dist) * (1. - smoothstep(74., 111., dist)), 1. - smoothstep(14., 26., dist), near);
     let theta = hash(id + 71.) * 6.283;
     let right = select(vec2f(cos(theta), sin(theta)), normalize(vec2f(q.y - camera.eye.z, camera.eye.x - q.x)), flower);
@@ -213,7 +219,7 @@ fn terrainColor(position: vec3f) -> vec3f {
     let sand = vec3f(.59, .53, .37) * (.47 + detail + .51 * noise(groundXZ * 42.));
     let grassCoverage = max(smoothstep(27., 29., length(groundXZ)),
                             smoothstep(.08, .38, position.y + detail - .26));
-    return mix(sand, color, grassCoverage);
+    return mix(sand, color, grassCoverage * vegetationCover(groundXZ));
 }
 
 @fragment fn shade(o: VertexOutput) -> @location(0)vec4f {
@@ -239,6 +245,17 @@ fn terrainColor(position: vec3f) -> vec3f {
     }
     if (materialId == MAT_BLADE) {
         return vec4f(mix(vec3f(.23, .37, .08), vec3f(.73, .765, .28), o.info.y * .42 + o.info.w * .58) * (.43 + .62 * (1. - o.uv.y)) * (.38 + .72 * sunVisibility), 1);
+    }
+    if (materialId == MAT_STONE) {
+        let uv = p.xz + p.y * vec2f(.72, -.93);
+        let grain = .56 + .31 * noise(uv * 3.) + .23 * noise(uv * 37.);
+        let light = .44 + .65 * max(0., dot(n, sun)) * sunVisibility;
+        let stone = vec3f(.54, .53, .55) * grain * light * o.info.y;
+        // Twin violet inlays on the platform.
+        let radius = distance(p.xz, portalCenter);
+        let line = abs(abs(radius - ${portal.radius - .42}) - .11);
+        let inlay = vec3f(.44, .11, .72) * (1. - smoothstep(.018, .043, line));
+        return vec4f(stone + inlay, 1);
     }
     if (materialId == MAT_ROCK) {
         return vec4f(vec3f(.51, .463, .36) * o.info.y * (.5 + .59 * abs(dot(n, sun))) * (.81 + .35 * noise(p.xz * 66.)), 1);
@@ -373,7 +390,17 @@ fn drawMinimap(q: vec2f, base: vec3f) -> vec3f {
         let blue = mix(vec3f(.055, .43, .57), vec3f(.327, .827, .842), smoothstep(-4., .2, h));
         m = mix(blue, mix(cream, m, smoothstep(.13, .64, h)), smoothstep(-.13, .16, h));
     }
-    let u = q - eye * .5 / scale;
+    let player = eye * .5 / scale;
+    var marker = (portalCenter - eye * .5) / scale;
+    // Intersect the player-to-portal ray with the rim inset by the dot radius.
+    let limit = 119. - 6.;
+    if (length(marker) > limit) {
+        let dir = normalize(marker - player);
+        let projection = dot(player, dir);
+        let reach = sqrt(projection * projection + limit * limit - dot(player, player));
+        marker = player + dir * (reach - projection);
+    }
+    let u = q - player;
     let f = vec2f(camera.right.z, -camera.right.x);
     let y = dot(u, f);
     let x = abs(dot(u, camera.right.xz));
@@ -381,6 +408,9 @@ fn drawMinimap(q: vec2f, base: vec3f) -> vec3f {
     m = mix(m, ink, 1. - smoothstep(2.2, 3.7, arrow));
     m = mix(m, cream, 1. - smoothstep(.6, 1.8, arrow));
     m = mix(m, vec3f(1., .264, .103), 1. - smoothstep(-.65, .45, arrow));
+    let dotDistance = distance(q, marker);
+    m = mix(m, cream, 1. - smoothstep(5., 6., dotDistance));
+    m = mix(m, vec3f(.58, .08, .88), 1. - smoothstep(3.8, 4.8, dotDistance));
     m = mix(m, ink, smoothstep(119., 120., r));
     let ring = abs(r - 122.);
     m = mix(m, cream, 1. - smoothstep(.73, 1.65, ring));

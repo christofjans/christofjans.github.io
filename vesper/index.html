@@ -24,13 +24,14 @@ canvas{display:block;width:100vw;height:100vh}
     <polyline id="trace" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
   </svg>
 </div>
-<svg id="minimap" viewBox="-90 -90 180 180" role="img" aria-label="Nearby streets, gray plazas, park direction and your heading">
+<svg id="minimap" viewBox="-90 -90 180 180" role="img" aria-label="Nearby streets, gray plazas, purple forest portal, park direction and your heading">
   <path id="lawn" fill="#269f58" stroke="#77ff96"/>
   <g id="streets" fill="none" stroke="#63cadd" stroke-linejoin="round">
     <path id="plazas" fill="#999" stroke="none"/>
   </g>
   <path id="heading" d="M0 -12 L8 8 L0 4 L-8 8 Z" fill="#ffda61" stroke="#050919" stroke-width="2" stroke-linejoin="round"/>
   <circle id="home" r="5" fill="#65ff83" stroke="#051728" stroke-width="1.5" visibility="hidden"/>
+  <circle id="portal-marker" r="5" fill="#bd56ff" stroke="#24083e" stroke-width="1.5"/>
 </svg>
 <div id="flash" aria-hidden="true"></div>
 <script src="js/random.js"></script>

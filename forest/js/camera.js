@@ -1,7 +1,7 @@
 "use strict";
 
 ForestWalk.createCamera = function (canvas, terrain, audio, benchmarking) {
-  const { terrainHeight, lakeHalfSize } = terrain;
+  const { terrainHeight, lakeHalfSize, portal } = terrain;
   const { startAudio, updateAudio } = audio;
   const { sin, cos, min, max, sqrt, abs } = Math;
   // CameraUniforms stores the current frame followed by the previous frame.
@@ -84,6 +84,11 @@ ForestWalk.createCamera = function (canvas, terrain, audio, benchmarking) {
         max(1, sqrt(advance * advance + strafe * strafe));
       cameraX = max(-499, min(499, cameraX + step * (advance * sin(yaw) + strafe * cos(yaw))));
       cameraZ = max(-499, min(499, cameraZ + step * (strafe * sin(yaw) - advance * cos(yaw))));
+      // Only trigger on entry, so returning via browser history is safe.
+      if (Math.hypot(cameraX - portal.x, cameraZ - portal.z) <= portal.radius &&
+          Math.hypot(oldX - portal.x, oldZ - portal.z) > portal.radius) {
+        location.assign("https://blog.christofjans.com/vesper/index.html");
+      }
       updateAudio(Math.hypot(cameraX - oldX, cameraZ - oldZ), running);
     }
 

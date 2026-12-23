@@ -1,12 +1,19 @@
 "use strict";
 
+// Fixed plaza northeast of the starting park.
+const portal = (() => {
+  const plaza = plazas.find(p => p.x === 275 && p.z === 375);
+  const [x, z] = layout.world(plaza.x, plaza.z);
+  return { plaza, x, z, radius: 2 };
+})();
+
 // Centrepieces for the plazas chosen in park.js. They use their own sequence,
 // `random`, as both their layout and tint source, so the main sequence is
 // untouched. The builder functions come from createCity. `piece` takes
 // coordinates relative to the plaza centre, in a frame turned by `angle` from
 // the street heading. `detail` returns the instance count where small parts
 // begin, for level of detail.
-function createPlazaFeatures({ place, box }) {
+function createPlazaFeatures({ place, box, emit, withState }) {
   const { steel, gold, ice, red, cyan, pink } = palette;
   const random = createRandom(7151).rand;
   const stone = [0.62, 0.6, 0.56],
@@ -120,13 +127,52 @@ function createPlazaFeatures({ place, box }) {
     for (let k = 0; k < 8; k++) bench((k * Math.PI) / 4, 4.6);
   }
 
+  function forestPortal(detail) {
+    const { x, z, radius } = portal;
+    const ground = elevation(x, z), violet = [0.55, 0.08, 1];
+    // A level deck below the collision threshold, filled with parallel chords.
+    const strips = 48, step = 2 * radius / strips;
+    for (let i = 0; i < strips; i++) {
+      const offset = (i + 0.5) * step - radius;
+      const width = 2 * Math.sqrt(radius ** 2 - offset ** 2);
+      emit(x, ground, z + offset, width, 0.3, step, steel, Material.SOLID, 0, 1, 0);
+    }
+    // Offset the screens half a sector to leave all four approaches open.
+    for (let i = 0; i < 8; i++) {
+      const a = (i + 0.5) * Math.PI / 4, r = radius + 1.4;
+      const s = Math.sin(center.heading + a), c = Math.cos(center.heading + a);
+      const X = x + s * r, Z = z + c * r, base = elevation(X, Z);
+      function panel(u, y, width, height, depth, color, material = Material.SOLID) {
+        emit(X + c * u, base + y, Z - s * u, width, height, depth, color, material, 0, c, s);
+      }
+      panel(0, 1.9, 1.46, 3.04, 0.18, [1.4, 0.6, 2.5], Material.FOREST);
+      panel(0, 0.13, 1.62, 0.46, 0.42, steel);
+      for (const side of [-0.76, 0.76]) panel(side, 1.9, 0.06, 3.1, 0.22, steel);
+      for (const y of [0.38, 3.45]) panel(0, y, 1.58, 0.06, 0.23, violet, Material.NEON);
+    }
+    detail();
+    for (const r of [radius - 0.04, radius - 0.28]) {
+      for (let i = 0; i < strips; i++) {
+        const a = i * 2 * Math.PI / strips, s = Math.sin(a), c = Math.cos(a);
+        emit(x + s * r, ground + 0.15, z + c * r, 2 * r * Math.tan(Math.PI / strips),
+          0.025, r > radius - 0.1 ? 0.08 : 0.025, violet, Material.NEON, 0, c, s);
+      }
+    }
+  }
+
   const builders = [fountain, shrine, tree, benches];
   // Build one plaza and return the instance count where its details begin.
   function build(plaza, index, instanceCount) {
     const [X, Z] = layout.world(plaza.x, plaza.z);
     center = { x: plaza.x, z: plaza.z, heading: layout.heading(plaza.x, plaza.z) };
     let detailStart;
-    builders[choose(index)](() => (detailStart = instanceCount()));
+    const detail = () => (detailStart = instanceCount());
+    const feature = builders[choose(index)];
+    if (plaza === portal.plaza) {
+      // Consume the original feature's draws so later plazas keep their tints.
+      withState({ hidden: true }, () => feature(detail));
+      withState({ tintSource: createRandom(947).rand }, () => forestPortal(detail));
+    } else feature(detail);
     for (const u of [-11, 11]) for (const v of [-11, 11]) lamp(u, v);
     return { X, Z, detailStart };
   }

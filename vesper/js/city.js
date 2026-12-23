@@ -201,7 +201,7 @@ function createCity({ rand }) {
   });
 
   // Plaza centrepieces draw their tints from their own sequence.
-  const features = createPlazaFeatures({ place, box });
+  const features = createPlazaFeatures(builder);
   withState({ tintSource: features.random }, () => {
     plazas.forEach((plaza, index) => {
       const firstInstance = instanceCount();
