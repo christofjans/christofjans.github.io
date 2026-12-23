@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Summerwood</title>
+    <style>
+      body {
+        margin: 0;
+        background: #262d23;
+      }
+
+      canvas {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+      }
+
+      #stats {
+        position: fixed;
+        top: 2vmin;
+        left: 2vmin;
+        padding: 10px 12px;
+        pointer-events: none;
+        background: #061021e6;
+        border: 1px solid #72eaffaa;
+        border-radius: 6px;
+        color: #91f1ff;
+        font: bold 16px monospace;
+      }
+
+      #frame-time {
+        float: right;
+        color: white;
+      }
+
+      #stats svg {
+        display: block;
+        width: 200px;
+        margin-top: 6px;
+        background: #030919aa;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="stats" hidden>
+      <span id="fps"></span><span id="frame-time"></span>
+      <svg viewBox="0 0 200 52" role="img" aria-label="Frame times over five seconds, up to 50 milliseconds">
+        <path d="M0 17.67H200 M0 34.33H200" stroke="#72eaff44"/>
+        <polyline id="trace" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <script defer src="js/gpu.js"></script>
+    <script defer src="js/materials.js"></script>
+    <script defer src="js/terrain.js"></script>
+    <script defer src="js/vegetation.js"></script>
+    <script defer src="js/shaders.js"></script>
+    <script defer src="js/audio.js"></script>
+    <script defer src="js/camera.js"></script>
+    <script defer src="js/benchmark.js"></script>
+    <script defer src="js/renderer.js"></script>
+    <script defer src="js/overlay.js"></script>
+    <script defer src="main.js"></script>
+  </body>
+</html>
