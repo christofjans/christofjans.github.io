@@ -1,0 +1,74 @@
+<!doctype html><meta charset=utf-8><title>Vesper • 九龍湾</title>
+<style>
+body{margin:0;background:#040713;color:white}
+canvas{display:block;width:100vw;height:100vh}
+#flash{position:fixed;inset:0;background:white;opacity:0;pointer-events:none}
+#stats{
+  position:fixed;top:2vmin;left:2vmin;padding:10px 12px;pointer-events:none;
+  background:#061021e6;border:1px solid #72eaffaa;border-radius:6px;
+  color:#91f1ff;font:bold 16px monospace;
+}
+#frame-time{float:right;color:white}
+#stats svg{display:block;width:200px;margin-top:6px;background:#030919aa}
+#minimap{
+  position:fixed;right:2vmin;bottom:2vmin;width:min(220px,22vmin);pointer-events:none;
+  background:#061021e6;border:1px solid #72eaffaa;border-radius:50%;
+  box-shadow:0 0 0 4px #030919aa,0 0 18px #0009;
+}
+</style>
+<canvas id="city"></canvas>
+<div id="stats" hidden>
+  <span id="fps"></span><span id="frame-time"></span>
+  <svg viewBox="0 0 200 52" role="img" aria-label="Frame times over five seconds, up to 50 milliseconds">
+    <path d="M0 17.67H200 M0 34.33H200" stroke="#72eaff44"/>
+    <polyline id="trace" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+  </svg>
+</div>
+<svg id="minimap" viewBox="-90 -90 180 180" role="img" aria-label="Nearby streets, gray plazas, park direction and your heading">
+  <path id="lawn" fill="#269f58" stroke="#77ff96"/>
+  <g id="streets" fill="none" stroke="#63cadd" stroke-linejoin="round">
+    <path id="plazas" fill="#999" stroke="none"/>
+  </g>
+  <path id="heading" d="M0 -12 L8 8 L0 4 L-8 8 Z" fill="#ffda61" stroke="#050919" stroke-width="2" stroke-linejoin="round"/>
+  <circle id="home" r="5" fill="#65ff83" stroke="#051728" stroke-width="1.5" visibility="hidden"/>
+</svg>
+<div id="flash" aria-hidden="true"></div>
+<script src="js/random.js"></script>
+<script src="js/constants.js"></script>
+<script src="js/atlas.js"></script>
+<script src="js/instances.js"></script>
+<script src="js/signs.js"></script>
+<script src="js/posters.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/roads.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/buddha.js"></script>
+<script src="js/park.js"></script>
+<script src="js/towers.js"></script>
+<script src="js/plazas.js"></script>
+<script src="js/transit.js"></script>
+<script src="js/trains.js"></script>
+<script src="js/aircraft.js"></script>
+<script src="js/drones.js"></script>
+<script src="js/blimp.js"></script>
+<script src="js/builder.js"></script>
+<script src="js/facades.js"></script>
+<script src="js/city.js"></script>
+<script src="js/rain.js"></script>
+<script src="js/shaders/common.js"></script>
+<script src="js/shaders/effects.js"></script>
+<script src="js/shaders/geometry.js"></script>
+<script src="js/shaders/materials.js"></script>
+<script src="js/shaders/street.js"></script>
+<script src="js/shaders/rain.js"></script>
+<script src="js/shaders/postprocessing.js"></script>
+<script src="js/shaders.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/benchmark.js"></script>
+<script src="js/minimap.js"></script>
+<script src="js/overlay.js"></script>
+<script src="js/snapshot.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
