@@ -376,9 +376,8 @@ fn drawMinimap(q: vec2f, base: vec3f) -> vec3f {
         return col;
     }
     let eye = camera.eye.xz;
-    let range = max(220., length(eye) * .55 + 161.);
-    let scale = range / 120.;
-    let w = q * scale + eye * .5;
+    let scale = 220. / 120.;
+    let w = eye + q * scale;
     let d = length(w);
     let grain = noise(w * .14) * .55 + noise(w * .31) * .25 + noise(w * .04) * .2;
     let edge = d - 150. - 6. * sin(w.y * .14) - 4. * cos(w.x * .24) + (grain - .5) * 12.;
@@ -390,24 +389,30 @@ fn drawMinimap(q: vec2f, base: vec3f) -> vec3f {
         let blue = mix(vec3f(.055, .43, .57), vec3f(.327, .827, .842), smoothstep(-4., .2, h));
         m = mix(blue, mix(cream, m, smoothstep(.13, .64, h)), smoothstep(-.13, .16, h));
     }
-    let player = eye * .5 / scale;
-    var marker = (portalCenter - eye * .5) / scale;
-    // Intersect the player-to-portal ray with the rim inset by the dot radius.
-    let limit = 119. - 6.;
-    if (length(marker) > limit) {
-        let dir = normalize(marker - player);
-        let projection = dot(player, dir);
-        let reach = sqrt(projection * projection + limit * limit - dot(player, player));
-        marker = player + dir * (reach - projection);
-    }
-    let u = q - player;
     let f = vec2f(camera.right.z, -camera.right.x);
-    let y = dot(u, f);
-    let x = abs(dot(u, camera.right.xz));
+    let y = dot(q, f);
+    let x = abs(dot(q, camera.right.xz));
     let arrow = max(x * .91 + y * .41 - 4.68, -y - .42 * x - 4.);
     m = mix(m, ink, 1. - smoothstep(2.2, 3.7, arrow));
     m = mix(m, cream, 1. - smoothstep(.6, 1.8, arrow));
     m = mix(m, vec3f(1., .264, .103), 1. - smoothstep(-.65, .45, arrow));
+    let limit = 119. - 6.;
+    let portalOffset = (portalCenter - eye) / scale;
+    let marker = portalOffset * (limit / max(limit, length(portalOffset)));
+
+    // Check the shore at the point on the rim closest to the pond.
+    let rimDistance = length(eye) - 119. * scale;
+    if (rimDistance > 0.) {
+        let towardPond = -normalize(eye);
+        if (rimDistance > ${lakeHalfSize}. || ground(-towardPond * rimDistance) > 0.) {
+            // Stack aligned dots along their bearing so both remain visible.
+            let overlap = distance(marker, towardPond * limit) < 12.;
+            let pondRadius = select(limit, length(marker) - 12., overlap);
+            let pondDistance = distance(q, towardPond * pondRadius);
+            m = mix(m, cream, 1. - smoothstep(5., 6., pondDistance));
+            m = mix(m, vec3f(.04, .45, 1.), 1. - smoothstep(3.8, 4.8, pondDistance));
+        }
+    }
     let dotDistance = distance(q, marker);
     m = mix(m, cream, 1. - smoothstep(5., 6., dotDistance));
     m = mix(m, vec3f(.58, .08, .88), 1. - smoothstep(3.8, 4.8, dotDistance));
